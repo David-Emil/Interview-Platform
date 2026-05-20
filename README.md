@@ -62,7 +62,7 @@ Set your API key whenever you're ready for real AI-powered interviews.
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/your-username/InterviewAI.git
+git clone https://github.com/David-Emil/InterviewAI.git
 cd InterviewAI
 ```
 
