@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Interview Room · InterviewAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet"/>
+<style>
+/* ── TOKENS ────────────────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0b0f; --bg2:#111318; --bg3:#1a1d25; --bg4:#22262f;
+  --border:#2a2f3d; --border2:#363c4e;
+  --text:#e8eaf2; --text2:#9199b1; --text3:#5c6480;
+  --accent:#6c63ff; --accent2:#8b84ff; --accent-dim:rgba(108,99,255,.15);
+  --green:#22c55e; --green-dim:rgba(34,197,94,.15);
+  --yellow:#f59e0b; --yellow-dim:rgba(245,158,11,.15);
+  --red:#ef4444; --red-dim:rgba(239,68,68,.15);
+  --blue:#3b82f6; --blue-dim:rgba(59,130,246,.15);
+  --radius:14px; --radius-sm:9px;
+  --shadow:0 4px 24px rgba(0,0,0,.4);
+  --shadow-lg:0 20px 80px rgba(0,0,0,.7);
+  --font:'DM Sans',sans-serif;
+  --font-display:'Syne',sans-serif;
+  --tr:.2s cubic-bezier(.4,0,.2,1);
+}
+html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--text);overflow-x:hidden}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+
+/* ── BACKGROUND MESH ───────────────────────────────────────────────── */
+.bg-mesh{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 0%,rgba(108,99,255,.12) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 100%,rgba(34,197,94,.07) 0%,transparent 60%);
+}
+
+/* ── SCREENS ───────────────────────────────────────────────────────── */
+.screen{display:none;position:relative;z-index:1;min-height:100vh}
+.screen.active{display:flex}
+
+/* ══ SCREEN 1: ENTER ROOM (code entry) ════════════════════════════ */
+#screen-enter{
+  align-items:center;justify-content:center;flex-direction:column;
+  padding:24px;gap:0;
+}
+.enter-card{
+  width:100%;max-width:440px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);box-shadow:var(--shadow-lg);
+  padding:40px 36px;
+  animation:slideUp .4s cubic-bezier(.4,0,.2,1);
+}
+.brand{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:32px;justify-content:center;
+}
+.brand svg{flex-shrink:0}
+.brand-name{font-family:var(--font-display);font-size:1.3rem;font-weight:700;letter-spacing:-.02em}
+.brand-name strong{color:var(--accent2)}
+.enter-title{font-family:var(--font-display);font-size:1.6rem;font-weight:800;letter-spacing:-.04em;margin-bottom:6px;text-align:center}
+.enter-sub{color:var(--text2);font-size:.9rem;text-align:center;margin-bottom:28px;line-height:1.5}
+.form-group{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.form-group label{font-size:.82rem;font-weight:600;color:var(--text2)}
+.form-input{
+  background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:12px 14px;color:var(--text);font-family:var(--font);font-size:.92rem;
+  transition:border-color var(--tr);width:100%;
+}
+.form-input:focus{outline:none;border-color:var(--accent)}
+.form-input::placeholder{color:var(--text3)}
+.room-code-input{
+  font-family:monospace;font-size:1.4rem;letter-spacing:.18em;
+  text-align:center;text-transform:uppercase;
+  background:var(--bg3);border:2px solid var(--border2);
+}
+.room-code-input:focus{border-color:var(--accent);background:var(--accent-dim)}
+.btn-full{
+  width:100%;padding:13px;background:var(--accent);color:#fff;border:none;
+  border-radius:var(--radius-sm);font-size:.95rem;font-weight:600;
+  font-family:var(--font);cursor:pointer;transition:all var(--tr);margin-top:6px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn-full:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 6px 20px rgba(108,99,255,.4)}
+.btn-full:active{transform:translateY(0)}
+.btn-full:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.enter-error{
+  background:var(--red-dim);border:1px solid rgba(239,68,68,.3);
+  color:var(--red);border-radius:var(--radius-sm);
+  padding:10px 14px;font-size:.83rem;margin-top:10px;display:none;
+}
+
+/* ══ SCREEN 2: LOBBY (device check) ════════════════════════════════ */
+#screen-lobby{
+  flex-direction:column;align-items:center;justify-content:center;
+  padding:24px;gap:24px;
+}
+.lobby-layout{
+  display:grid;grid-template-columns:1fr 360px;gap:24px;
+  width:100%;max-width:960px;align-items:start;
+}
+.lobby-preview{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);overflow:hidden;
+  animation:slideUp .4s cubic-bezier(.4,0,.2,1);
+}
+.preview-video-wrap{
+  position:relative;background:#05060a;
+  aspect-ratio:16/9;overflow:hidden;
+}
+.preview-video-wrap video{width:100%;height:100%;object-fit:cover;display:block}
+.preview-no-cam{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;color:var(--text3);
+}
+.preview-no-cam svg{stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.preview-controls{
+  display:flex;align-items:center;justify-content:center;
+  gap:10px;padding:14px;border-top:1px solid var(--border);
+  background:var(--bg2);
+}
+.device-btn{
+  display:flex;align-items:center;gap:7px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:9px 16px;
+  color:var(--text);font-size:.83rem;font-weight:500;font-family:var(--font);
+  cursor:pointer;transition:all var(--tr);
+}
+.device-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.device-btn.off{background:var(--red-dim);border-color:rgba(239,68,68,.3);color:var(--red)}
+.device-btn:hover{border-color:var(--border2);background:var(--bg4)}
+
+.lobby-info{
+  display:flex;flex-direction:column;gap:16px;
+  animation:slideUp .45s .05s cubic-bezier(.4,0,.2,1) both;
+}
+.interview-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:22px;
+}
+.interview-card-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--accent-dim);border:1px solid rgba(108,99,255,.3);
+  color:var(--accent2);border-radius:99px;
+  padding:4px 12px;font-size:.75rem;font-weight:700;
+  margin-bottom:14px;
+}
+.interview-card h2{font-family:var(--font-display);font-size:1.2rem;font-weight:800;margin-bottom:4px;letter-spacing:-.02em}
+.interview-card p{color:var(--text2);font-size:.85rem;line-height:1.5}
+.info-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.info-row:last-child{border:none}
+.info-row svg{width:15px;height:15px;stroke:var(--text3);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.info-label{font-size:.78rem;color:var(--text3);width:70px;flex-shrink:0}
+.info-val{font-size:.82rem;font-weight:500}
+
+.checklist{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.check-item{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;
+  background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);
+  font-size:.83rem;transition:all var(--tr);
+}
+.check-item.ok{border-color:rgba(34,197,94,.3);background:var(--green-dim)}
+.check-item.fail{border-color:rgba(239,68,68,.3);background:var(--red-dim)}
+.check-dot{width:8px;height:8px;border-radius:50%;background:var(--text3);flex-shrink:0;transition:background var(--tr)}
+.check-item.ok .check-dot{background:var(--green)}
+.check-item.fail .check-dot{background:var(--red)}
+.check-label{flex:1}
+.check-status{font-size:.75rem;color:var(--text3)}
+.check-item.ok .check-status{color:var(--green)}
+.check-item.fail .check-status{color:var(--red)}
+
+/* ══ SCREEN 3: WAITING ROOM ════════════════════════════════════════ */
+#screen-waiting{
+  flex-direction:column;align-items:center;justify-content:center;
+  padding:24px;
+}
+.waiting-card{
+  max-width:480px;width:100%;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:48px 36px;
+  text-align:center;
+  animation:slideUp .4s cubic-bezier(.4,0,.2,1);
+}
+.waiting-animation{
+  width:80px;height:80px;margin:0 auto 24px;position:relative;
+}
+.waiting-ring{
+  position:absolute;inset:0;border-radius:50%;
+  border:3px solid transparent;
+  border-top-color:var(--accent);
+  animation:spin 1.2s linear infinite;
+}
+.waiting-ring:nth-child(2){
+  inset:8px;border-top-color:var(--accent2);
+  animation-duration:1.8s;animation-direction:reverse;
+}
+.waiting-ring:nth-child(3){
+  inset:16px;border-top-color:rgba(108,99,255,.4);
+  animation-duration:2.4s;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.waiting-card h2{font-family:var(--font-display);font-size:1.4rem;font-weight:800;margin-bottom:8px;letter-spacing:-.03em}
+.waiting-card p{color:var(--text2);font-size:.9rem;line-height:1.6;margin-bottom:20px}
+.waiting-room-code{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:8px 16px;
+  font-family:monospace;font-size:1rem;letter-spacing:.12em;
+  font-weight:700;color:var(--accent2);margin-bottom:24px;
+}
+.copy-btn{
+  background:none;border:none;cursor:pointer;color:var(--text3);
+  transition:color var(--tr);padding:2px;
+}
+.copy-btn:hover{color:var(--accent2)}
+.copy-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pulse-dots{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.pulse-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--accent);animation:dotPulse 1.4s ease infinite;
+}
+.pulse-dot:nth-child(2){animation-delay:.2s}
+.pulse-dot:nth-child(3){animation-delay:.4s}
+@keyframes dotPulse{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* ══ SCREEN 4: LIVE INTERVIEW ══════════════════════════════════════ */
+#screen-live{
+  flex-direction:column;height:100vh;
+}
+.live-topbar{
+  height:52px;background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 20px;gap:16px;flex-shrink:0;
+  z-index:10;
+}
+.live-brand{
+  display:flex;align-items:center;gap:8px;
+  font-family:var(--font-display);font-size:.95rem;font-weight:700;
+}
+.live-brand strong{color:var(--accent2)}
+.live-status{
+  display:flex;align-items:center;gap:6px;
+  background:var(--green-dim);border:1px solid rgba(34,197,94,.3);
+  border-radius:99px;padding:3px 12px;font-size:.75rem;font-weight:700;color:var(--green);
+}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.live-info{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--text2);margin-left:auto}
+.live-timer{font-family:monospace;font-weight:700;color:var(--text);font-size:.85rem}
+.live-room-code{
+  font-family:monospace;font-size:.78rem;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:99px;padding:2px 10px;color:var(--text3);letter-spacing:.08em;
+}
+
+.live-body{
+  flex:1;display:grid;grid-template-columns:1fr 320px;
+  min-height:0;overflow:hidden;
+}
+.live-video-area{
+  display:flex;flex-direction:column;background:#05060a;
+  border-right:1px solid var(--border);
+}
+.live-videos{
+  flex:1;display:grid;grid-template-columns:1fr 1fr;gap:2px;
+  background:#000;min-height:0;
+}
+.video-box{
+  position:relative;background:#0d0e14;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.video-box video{width:100%;height:100%;object-fit:cover}
+.video-label{
+  position:absolute;bottom:10px;left:12px;
+  background:rgba(0,0,0,.65);backdrop-filter:blur(4px);
+  color:#fff;font-size:.72rem;font-weight:600;
+  padding:3px 10px;border-radius:99px;
+}
+.no-interviewer{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;color:var(--text3);text-align:center;padding:20px;
+}
+.no-interviewer svg{stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.no-interviewer p{font-size:.82rem;line-height:1.5}
+
+.live-controls{
+  display:flex;align-items:center;justify-content:center;
+  gap:10px;padding:12px;background:var(--bg2);
+  border-top:1px solid var(--border);
+}
+.ctrl-btn{
+  width:44px;height:44px;border-radius:50%;
+  background:var(--bg3);border:1px solid var(--border);
+  color:var(--text);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all var(--tr);
+}
+.ctrl-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ctrl-btn:hover{background:var(--bg4);border-color:var(--border2)}
+.ctrl-btn.off{background:var(--red-dim);border-color:rgba(239,68,68,.4);color:var(--red)}
+.record-btn.recording{background:var(--red-dim);border-color:var(--red);color:var(--red);animation:pulse 1.5s infinite}
+.leave-btn{
+  display:flex;align-items:center;gap:6px;
+  background:var(--red-dim);border:1px solid rgba(239,68,68,.3);
+  color:var(--red);border-radius:var(--radius-sm);
+  padding:9px 16px;font-size:.83rem;font-weight:600;font-family:var(--font);
+  cursor:pointer;transition:all var(--tr);
+}
+.leave-btn:hover{background:var(--red);color:#fff}
+.leave-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rec-indicator{
+  display:flex;align-items:center;gap:6px;
+  position:absolute;top:10px;left:12px;
+  background:var(--red);color:#fff;border-radius:99px;
+  padding:3px 10px;font-size:.72rem;font-weight:700;
+  pointer-events:none;
+}
+.rec-dot-anim{width:6px;height:6px;border-radius:50%;background:#fff;animation:pulse 1s infinite}
+
+/* Right panel */
+.live-right{
+  display:flex;flex-direction:column;background:var(--bg2);overflow:hidden;
+}
+.tab-bar{display:flex;border-bottom:1px solid var(--border);flex-shrink:0}
+.tab-btn{
+  flex:1;padding:12px 6px;background:none;border:none;
+  color:var(--text2);font-size:.8rem;font-weight:600;font-family:var(--font);
+  cursor:pointer;transition:all var(--tr);
+  border-bottom:2px solid transparent;margin-bottom:-1px;
+}
+.tab-btn:hover{color:var(--text);background:var(--bg3)}
+.tab-btn.active{color:var(--accent2);border-bottom-color:var(--accent)}
+
+.tab-panel{display:none;flex:1;flex-direction:column;overflow:hidden;min-height:0}
+.tab-panel.active{display:flex}
+
+/* Q panel */
+.q-header{
+  padding:12px 14px;border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.q-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.q-num{font-size:.78rem;color:var(--text3);font-weight:600}
+.q-progress-bar{height:3px;background:var(--bg4);border-radius:99px;overflow:hidden}
+.q-progress-fill{height:100%;background:var(--accent);transition:width .4s ease}
+.q-body{flex:1;overflow-y:auto;padding:14px}
+.q-category-tag{
+  display:inline-block;font-size:.7rem;font-weight:700;
+  padding:2px 9px;border-radius:99px;margin-bottom:10px;
+  text-transform:uppercase;letter-spacing:.06em;
+}
+.q-text{font-size:.9rem;line-height:1.65;font-weight:500;color:var(--text)}
+.answer-area{margin-top:14px}
+.answer-label{font-size:.75rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.answer-textarea{
+  width:100%;background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:10px 12px;
+  color:var(--text);font-family:var(--font);font-size:.85rem;
+  resize:vertical;min-height:80px;transition:border-color var(--tr);
+}
+.answer-textarea:focus{outline:none;border-color:var(--accent)}
+.answer-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.btn-sm{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:7px 13px;border-radius:var(--radius-sm);
+  font-size:.78rem;font-weight:600;font-family:var(--font);
+  cursor:pointer;transition:all var(--tr);border:1px solid;
+}
+.btn-sm.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-sm.primary:hover{background:var(--accent2)}
+.btn-sm.ghost{background:var(--bg3);color:var(--text2);border-color:var(--border)}
+.btn-sm.ghost:hover{background:var(--bg4);color:var(--text);border-color:var(--border2)}
+.btn-sm.danger{background:var(--red-dim);color:var(--red);border-color:rgba(239,68,68,.3)}
+.btn-sm.danger:hover{background:var(--red);color:#fff}
+.btn-sm svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.transcript-badge{
+  background:var(--green-dim);border:1px solid rgba(34,197,94,.3);
+  border-radius:var(--radius-sm);padding:8px 12px;
+  font-size:.8rem;color:var(--green);margin-top:8px;line-height:1.5;
+}
+.transcript-badge strong{display:block;font-size:.72rem;margin-bottom:3px;opacity:.8}
+
+.q-footer{
+  padding:10px 14px;border-top:1px solid var(--border);
+  display:flex;gap:6px;flex-shrink:0;
+}
+.q-footer .btn-sm{flex:1;justify-content:center}
+
+/* Chat panel */
+.chat-messages{
+  flex:1;overflow-y:auto;padding:12px 14px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.chat-msg{display:flex;flex-direction:column;gap:3px;max-width:90%}
+.chat-msg.me{align-self:flex-end;align-items:flex-end}
+.msg-sender{font-size:.68rem;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.msg-bubble{
+  padding:8px 12px;border-radius:12px;
+  font-size:.83rem;line-height:1.5;
+  background:var(--bg3);border:1px solid var(--border);
+}
+.chat-msg.me .msg-bubble{background:var(--accent-dim);border-color:rgba(108,99,255,.3);color:var(--accent2)}
+.msg-time{font-size:.67rem;color:var(--text3)}
+.chat-input{
+  display:flex;gap:6px;padding:10px 14px;
+  border-top:1px solid var(--border);flex-shrink:0;
+}
+.chat-input input{
+  flex:1;background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:8px 12px;
+  color:var(--text);font-family:var(--font);font-size:.85rem;
+  transition:border-color var(--tr);
+}
+.chat-input input:focus{outline:none;border-color:var(--accent)}
+.chat-input input::placeholder{color:var(--text3)}
+.send-btn{
+  background:var(--accent);color:#fff;border:none;
+  border-radius:var(--radius-sm);padding:8px 14px;
+  font-size:.83rem;font-weight:600;font-family:var(--font);
+  cursor:pointer;transition:background var(--tr);
+}
+.send-btn:hover{background:var(--accent2)}
+
+/* Info panel */
+.info-panel{flex:1;overflow-y:auto;padding:16px 14px}
+.info-section{margin-bottom:20px}
+.info-section h3{
+  font-family:var(--font-display);font-size:.8rem;font-weight:700;
+  color:var(--text3);text-transform:uppercase;letter-spacing:.07em;
+  margin-bottom:10px;
+}
+.tip-card{
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:10px 12px;
+  font-size:.8rem;color:var(--text2);line-height:1.6;
+  margin-bottom:8px;
+  display:flex;gap:8px;
+}
+.tip-icon{font-size:.9rem;flex-shrink:0;margin-top:1px}
+.completed-notice{
+  background:var(--green-dim);border:1px solid rgba(34,197,94,.3);
+  border-radius:var(--radius);padding:20px;text-align:center;
+  margin:14px;
+}
+.completed-notice .big-check{font-size:2rem;margin-bottom:8px}
+.completed-notice h3{font-family:var(--font-display);font-size:1rem;font-weight:700;color:var(--green);margin-bottom:4px}
+.completed-notice p{font-size:.82rem;color:var(--text2);line-height:1.5}
+
+/* ══ SCREEN 5: ENDED ═══════════════════════════════════════════════ */
+#screen-ended{
+  align-items:center;justify-content:center;flex-direction:column;padding:24px;
+}
+.ended-card{
+  max-width:440px;width:100%;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:48px 36px;text-align:center;
+  animation:slideUp .4s cubic-bezier(.4,0,.2,1);
+}
+.ended-icon{
+  width:72px;height:72px;border-radius:50%;
+  background:var(--green-dim);border:2px solid rgba(34,197,94,.3);
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 20px;font-size:1.8rem;
+}
+.ended-card h2{font-family:var(--font-display);font-size:1.5rem;font-weight:800;margin-bottom:8px;letter-spacing:-.03em}
+.ended-card p{color:var(--text2);font-size:.9rem;line-height:1.6;margin-bottom:20px}
+.ended-stats{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px;
+}
+.ended-stat{
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:12px;
+}
+.ended-stat-val{font-family:var(--font-display);font-size:1.4rem;font-weight:800;color:var(--accent2)}
+.ended-stat-label{font-size:.75rem;color:var(--text3);margin-top:2px}
+
+/* ── SHARED ────────────────────────────────────────────────────────── */
+@keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+.toast-wrap{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:11px 16px;box-shadow:var(--shadow);
+  display:flex;align-items:center;gap:10px;font-size:.83rem;
+  animation:slideUp .25s ease;pointer-events:all;min-width:250px;
+  border-left:3px solid;
+}
+.toast.info{border-left-color:var(--blue)}
+.toast.success{border-left-color:var(--green)}
+.toast.warning{border-left-color:var(--yellow)}
+.toast.error{border-left-color:var(--red)}
+
+@media(max-width:720px){
+  .lobby-layout{grid-template-columns:1fr}
+  .live-body{grid-template-columns:1fr}
+  .live-right{height:340px}
+  .live-videos{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- ════ SCREEN 1: ENTER ROOM ════════════════════════════════════════ -->
+<div class="screen active" id="screen-enter">
+  <div class="enter-card">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="10" fill="#6c63ff"/>
+        <path d="M8 22L14 10L20 18L23 14L28 22" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="14" cy="10" r="2" fill="white"/>
+      </svg>
+      <span class="brand-name">Interview<strong>AI</strong></span>
+    </div>
+    <h1 class="enter-title">Join Your Interview</h1>
+    <p class="enter-sub">Enter your name and the room code you received from your interviewer.</p>
+    <div class="form-group">
+      <label>Your Full Name</label>
+      <input type="text" id="candidateName" class="form-input" placeholder="e.g. Sarah Al-Rashidi" autocomplete="name"/>
+    </div>
+    <div class="form-group">
+      <label>Room Code</label>
+      <input type="text" id="roomCodeInput" class="form-input room-code-input" placeholder="AB12CD34" maxlength="8" autocomplete="off"/>
+    </div>
+    <div id="enterError" class="enter-error"></div>
+    <button class="btn-full" id="enterBtn" onclick="enterRoom()">
+      <svg viewBox="0 0 24 24" width="18" height="18" style="stroke:white;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+      Enter Interview Room
+    </button>
+  </div>
+</div>
+
+<!-- ════ SCREEN 2: LOBBY ══════════════════════════════════════════════ -->
+<div class="screen" id="screen-lobby">
+  <div class="lobby-layout">
+
+    <!-- Camera preview -->
+    <div class="lobby-preview">
+      <div class="preview-video-wrap">
+        <video id="previewVideo" autoplay muted playsinline></video>
+        <div class="preview-no-cam" id="previewNoCam">
+          <svg width="48" height="48" viewBox="0 0 24 24"><path d="M16 16v1a2 2 0 01-2 2H3a2 2 0 01-2-2V7a2 2 0 012-2h2m5.66 0H14a2 2 0 012 2v3.34"/><path d="M23 7l-7 5 7 5V7z"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          <p>Camera unavailable</p>
+        </div>
+      </div>
+      <div class="preview-controls">
+        <button class="device-btn" id="lobbyMicBtn" onclick="toggleLobbyMic()">
+          <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg>
+          Microphone On
+        </button>
+        <button class="device-btn" id="lobbyCamBtn" onclick="toggleLobbyCam()">
+          <svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          Camera On
+        </button>
+      </div>
+    </div>
+
+    <!-- Info + checklist -->
+    <div class="lobby-info">
+      <div class="interview-card">
+        <div class="interview-card-badge">
+          <svg width="12" height="12" viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Interview Details
+        </div>
+        <h2 id="lobbyJobRole">Loading…</h2>
+        <p id="lobbyCompany" style="margin-bottom:12px"></p>
+        <div id="lobbyInfoRows"></div>
+      </div>
+
+      <div class="interview-card">
+        <h3 style="font-family:var(--font-display);font-size:.85rem;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Device Check</h3>
+        <div class="checklist" id="checklist">
+          <div class="check-item" id="check-cam">
+            <span class="check-dot"></span>
+            <span class="check-label">Camera</span>
+            <span class="check-status">Checking…</span>
+          </div>
+          <div class="check-item" id="check-mic">
+            <span class="check-dot"></span>
+            <span class="check-label">Microphone</span>
+            <span class="check-status">Checking…</span>
+          </div>
+          <div class="check-item" id="check-conn">
+            <span class="check-dot"></span>
+            <span class="check-label">Connection</span>
+            <span class="check-status">Checking…</span>
+          </div>
+        </div>
+        <button class="btn-full" id="joinBtn" onclick="joinInterview()" style="margin-top:4px" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18" style="stroke:white;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Join Interview Now
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ SCREEN 3: WAITING ROOM ══════════════════════════════════════ -->
+<div class="screen" id="screen-waiting">
+  <div class="waiting-card">
+    <div class="waiting-animation">
+      <div class="waiting-ring"></div>
+      <div class="waiting-ring"></div>
+      <div class="waiting-ring"></div>
+    </div>
+    <h2>Waiting for Interviewer</h2>
+    <p>You're all set! Your interviewer will admit you shortly. Please keep this tab open and stay ready.</p>
+    <div class="waiting-room-code">
+      <span id="waitingRoomCode">——</span>
+      <button class="copy-btn" onclick="copyCode()" title="Copy room code">
+        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+      </button>
+    </div>
+    <p style="font-size:.8rem;color:var(--text3);margin-top:-12px;margin-bottom:20px">Share this code with your interviewer if needed</p>
+    <div class="pulse-dots">
+      <div class="pulse-dot"></div>
+      <div class="pulse-dot"></div>
+      <div class="pulse-dot"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ SCREEN 4: LIVE INTERVIEW ════════════════════════════════════ -->
+<div class="screen" id="screen-live">
+  <div class="live-topbar">
+    <div class="live-brand">
+      <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="8" fill="#6c63ff"/>
+        <path d="M8 22L14 10L20 18L23 14L28 22" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="14" cy="10" r="2" fill="white"/>
+      </svg>
+      Interview<strong>AI</strong>
+    </div>
+    <div class="live-status">
+      <span class="live-dot"></span> Live
+    </div>
+    <span class="live-room-code" id="liveRoomCode"></span>
+    <div class="live-info">
+      <svg width="14" height="14" viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span class="live-timer" id="liveTimer">00:00</span>
+    </div>
+  </div>
+
+  <div class="live-body">
+    <!-- Videos -->
+    <div class="live-video-area">
+      <div class="live-videos">
+        <div class="video-box">
+          <video id="liveLocalVideo" autoplay muted playsinline></video>
+          <div class="video-label" id="liveLocalLabel">You</div>
+          <div id="liveRecIndicator" class="rec-indicator" style="display:none">
+            <span class="rec-dot-anim"></span> Recording
+          </div>
+        </div>
+        <div class="video-box">
+          <video id="liveRemoteVideo" autoplay playsinline></video>
+          <div class="video-label">Interviewer</div>
+          <div class="no-interviewer" id="noInterviewer">
+            <svg width="48" height="48" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 10-16 0"/></svg>
+            <p>Interviewer hasn't joined yet.<br/>Please wait…</p>
+          </div>
+        </div>
+      </div>
+      <div class="live-controls">
+        <button class="ctrl-btn" id="liveMicBtn" onclick="toggleLiveMic()" title="Toggle Microphone">
+          <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg>
+        </button>
+        <button class="ctrl-btn" id="liveCamBtn" onclick="toggleLiveCam()" title="Toggle Camera">
+          <svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        </button>
+        <button class="ctrl-btn record-btn" id="liveRecBtn" onclick="toggleLiveRecord()" title="Record Session">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>
+        </button>
+        <button class="ctrl-btn" onclick="recordSpeech()" id="speechBtn" title="Record Answer (Speech-to-Text)" style="background:var(--accent-dim);border-color:rgba(108,99,255,.3);color:var(--accent2)">
+          <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/></svg>
+        </button>
+        <button class="leave-btn" onclick="leaveInterview()">
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Leave
+        </button>
+      </div>
+    </div>
+
+    <!-- Right panel -->
+    <div class="live-right">
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('questions')" data-tab="questions">Questions</button>
+        <button class="tab-btn" onclick="switchTab('chat')" data-tab="chat">Chat</button>
+        <button class="tab-btn" onclick="switchTab('info')" data-tab="info">Info</button>
+      </div>
+
+      <!-- Questions tab -->
+      <div class="tab-panel active" id="tab-questions">
+        <div class="q-header">
+          <div class="q-meta">
+            <span class="q-num" id="qNum">Question 1 of 0</span>
+            <span style="font-size:.75rem;color:var(--text3)" id="qCategory">—</span>
+          </div>
+          <div class="q-progress-bar">
+            <div class="q-progress-fill" id="qFill" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="q-body">
+          <div id="qText" class="q-text">Waiting for interview to begin…</div>
+          <div class="answer-area">
+            <div class="answer-label">Your Answer</div>
+            <textarea class="answer-textarea" id="answerText" placeholder="Type your answer here, or use the microphone button to record it…" rows="4"></textarea>
+            <div id="transcriptBox" style="display:none"></div>
+            <div class="answer-actions">
+              <button class="btn-sm primary" onclick="submitAnswer()">
+                <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                Submit Answer
+              </button>
+              <button class="btn-sm ghost" onclick="recordSpeech()" id="voiceBtn">
+                <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/></svg>
+                Voice
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="q-footer">
+          <button class="btn-sm ghost" onclick="prevQ()">← Prev</button>
+          <button class="btn-sm primary" onclick="nextQ()">Next →</button>
+        </div>
+      </div>
+
+      <!-- Chat tab -->
+      <div class="tab-panel" id="tab-chat">
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input">
+          <input type="text" id="chatInput" placeholder="Message interviewer…" onkeydown="if(event.key==='Enter')sendMsg()"/>
+          <button class="send-btn" onclick="sendMsg()">Send</button>
+        </div>
+      </div>
+
+      <!-- Info tab -->
+      <div class="tab-panel" id="tab-info">
+        <div class="info-panel">
+          <div class="info-section">
+            <h3>Interview Tips</h3>
+            <div class="tip-card"><span class="tip-icon">💡</span><span>Take a moment to think before answering. It's fine to pause briefly.</span></div>
+            <div class="tip-card"><span class="tip-icon">📊</span><span>Use the STAR method: Situation, Task, Action, Result for behavioral questions.</span></div>
+            <div class="tip-card"><span class="tip-icon">🎯</span><span>Be specific with examples. Concrete stories are more memorable than generalities.</span></div>
+            <div class="tip-card"><span class="tip-icon">🔊</span><span>Speak clearly and at a comfortable pace. The AI transcription works better with clear speech.</span></div>
+            <div class="tip-card"><span class="tip-icon">❓</span><span>It's okay to ask for clarification if a question is unclear.</span></div>
+          </div>
+          <div class="info-section">
+            <h3>Session Info</h3>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <span style="font-size:.78rem;color:var(--text3)">Role</span>
+                <span style="font-size:.78rem;font-weight:600" id="infoRole">—</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <span style="font-size:.78rem;color:var(--text3)">Room</span>
+                <span style="font-size:.78rem;font-weight:600;font-family:monospace" id="infoRoom">—</span>
+              </div>
+              <div style="display:flex;justify-content:space-between">
+                <span style="font-size:.78rem;color:var(--text3)">Questions</span>
+                <span style="font-size:.78rem;font-weight:600" id="infoQCount">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ SCREEN 5: ENDED ══════════════════════════════════════════════ -->
+<div class="screen" id="screen-ended">
+  <div class="ended-card">
+    <div class="ended-icon">🎉</div>
+    <h2>Interview Complete!</h2>
+    <p>Thank you for your time. Your answers have been recorded and will be reviewed by our team. We'll be in touch soon.</p>
+    <div class="ended-stats">
+      <div class="ended-stat">
+        <div class="ended-stat-val" id="endedQCount">—</div>
+        <div class="ended-stat-label">Questions Answered</div>
+      </div>
+      <div class="ended-stat">
+        <div class="ended-stat-val" id="endedDuration">—</div>
+        <div class="ended-stat-label">Duration</div>
+      </div>
+    </div>
+    <p style="font-size:.8rem;color:var(--text3)">You can close this window safely.</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+<script>
+/* ═══════════════════════════════════════════════════════════════════
+   Candidate Room — Application Script
+   ═══════════════════════════════════════════════════════════════════ */
+
+const S = {
+  roomId: '',
+  candidateName: '',
+  sessionId: null,
+  questions: [],
+  currentQ: 0,
+  session: null,
+  localStream: null,
+  lobbyMicOn: true,
+  lobbyCamOn: true,
+  liveMicOn: true,
+  liveCamOn: true,
+  signalR: null,
+  peerConn: null,
+  mediaRecorder: null,
+  recordChunks: [],
+  isRecording: false,
+  answerRecorder: null,
+  answerChunks: [],
+  isRecordingAnswer: false,
+  startTime: null,
+  timerInterval: null,
+  answeredCount: 0,
+  isLive: false,        // guard: prevents goLive() firing more than once
+  peerTargetId: null,   // connectionId of the remote peer for ICE targeting
+};
+
+// ── Detect room code from URL (/room/ABCD1234) ───────────────────────
+function getRoomIdFromUrl() {
+  const parts = location.pathname.split('/');
+  const idx = parts.indexOf('room');
+  return idx >= 0 ? (parts[idx + 1] || '').toUpperCase() : '';
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const urlRoom = getRoomIdFromUrl();
+  if (urlRoom) {
+    document.getElementById('roomCodeInput').value = urlRoom;
+  }
+  document.getElementById('roomCodeInput').addEventListener('input', e => {
+    e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  });
+  document.getElementById('candidateName').focus();
+});
+
+// ── Toast ────────────────────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const icons = { info:'ℹ️', success:'✅', warning:'⚠️', error:'❌' };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  document.getElementById('toastWrap').appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transform='translateX(100%)'; el.style.transition='.25s ease'; setTimeout(() => el.remove(), 280); }, 3500);
+}
+
+// ── Screen switching ─────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+// ══ SCREEN 1: ENTER ROOM ════════════════════════════════════════════
+async function enterRoom() {
+  const name = document.getElementById('candidateName').value.trim();
+  const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+  const err  = document.getElementById('enterError');
+  err.style.display = 'none';
+
+  if (!name) { showErr('Please enter your full name.'); return; }
+  if (code.length < 6) { showErr('Room code must be at least 6 characters.'); return; }
+
+  const btn = document.getElementById('enterBtn');
+  btn.disabled = true; btn.innerHTML = `<span style="animation:pulse 1s infinite;display:inline-block">⏳</span> Looking up room…`;
+
+  try {
+    const res = await fetch(`/api/sessions/room/${code}`);
+    if (!res.ok) { showErr(`Room "${code}" not found. Please check your room code.`); btn.disabled=false; btn.innerHTML='Enter Interview Room'; return; }
+    const data = await res.json();
+
+    // Normalize
+    const norm = o => { const n={}; for(const k of Object.keys(o)) n[k[0].toLowerCase()+k.slice(1)]=o[k]; return n; };
+    S.session = norm(data);
+    S.session.questions = (data.questions || data.Questions || []).map(norm);
+    S.roomId = code;
+    S.candidateName = name;
+    S.sessionId = S.session.id;
+    S.questions = S.session.questions;
+
+    if (S.session.status === 'Completed') {
+      showErr('This interview session has already ended.');
+      btn.disabled=false; btn.innerHTML='Enter Interview Room';
+      return;
+    }
+
+    showScreen('lobby');
+    populateLobby();
+    runDeviceChecks();
+  } catch (e) {
+    showErr('Could not connect to server. Please try again.');
+    btn.disabled=false; btn.innerHTML='Enter Interview Room';
+  }
+
+  function showErr(msg) {
+    err.textContent = msg; err.style.display = 'block';
+    btn.disabled=false; btn.innerHTML='Enter Interview Room';
+  }
+}
+
+// ══ SCREEN 2: LOBBY ═════════════════════════════════════════════════
+function populateLobby() {
+  const s = S.session;
+  const cand = s.candidate || s.Candidate || {};
+  const candName = cand.fullName || cand.FullName || S.candidateName;
+  document.getElementById('lobbyJobRole').textContent = s.jobRole || 'Interview Session';
+  document.getElementById('lobbyCompany').textContent = `Candidate: ${candName}`;
+  document.getElementById('lobbyInfoRows').innerHTML = `
+    <div class="info-row">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span class="info-label">Scheduled</span>
+      <span class="info-val">${formatDate(s.scheduledAt)}</span>
+    </div>
+    <div class="info-row">
+      <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      <span class="info-label">Questions</span>
+      <span class="info-val">${S.questions.length} questions prepared</span>
+    </div>
+    <div class="info-row">
+      <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+      <span class="info-label">Room Code</span>
+      <span class="info-val" style="font-family:monospace;font-weight:700;color:var(--accent2)">${S.roomId}</span>
+    </div>`;
+}
+
+async function runDeviceChecks() {
+  // Camera
+  setCheck('cam', 'checking', 'Checking…');
+  setCheck('mic', 'checking', 'Checking…');
+  setCheck('conn', 'checking', 'Checking…');
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    S.localStream = stream;
+    document.getElementById('previewVideo').srcObject = stream;
+    document.getElementById('previewNoCam').style.display = 'none';
+    setCheck('cam', 'ok', 'Ready');
+    setCheck('mic', 'ok', 'Ready');
+  } catch (e) {
+    // Try audio only
+    try {
+      const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      S.localStream = audioStream;
+      setCheck('cam', 'fail', 'Unavailable');
+      setCheck('mic', 'ok', 'Ready');
+    } catch {
+      setCheck('cam', 'fail', 'Unavailable');
+      setCheck('mic', 'fail', 'Unavailable');
+    }
+  }
+
+  // Connection
+  try {
+    const r = await fetch(`/api/sessions/room/${S.roomId}`);
+    setCheck('conn', r.ok ? 'ok' : 'fail', r.ok ? 'Connected' : 'Failed');
+  } catch { setCheck('conn', 'fail', 'Failed'); }
+
+  // Enable join button always (mic/cam issues shouldn't block)
+  setTimeout(() => {
+    document.getElementById('joinBtn').disabled = false;
+  }, 500);
+}
+
+function setCheck(id, state, label) {
+  const el = document.getElementById(`check-${id}`);
+  el.className = `check-item ${state === 'checking' ? '' : state}`;
+  el.querySelector('.check-status').textContent = label;
+}
+
+function toggleLobbyMic() {
+  if (!S.localStream) return;
+  const track = S.localStream.getAudioTracks()[0];
+  if (!track) return;
+  S.lobbyMicOn = !S.lobbyMicOn;
+  track.enabled = S.lobbyMicOn;
+  const btn = document.getElementById('lobbyMicBtn');
+  btn.classList.toggle('off', !S.lobbyMicOn);
+  btn.innerHTML = `<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg>${S.lobbyMicOn ? 'Microphone On' : 'Microphone Off'}`;
+}
+
+function toggleLobbyCam() {
+  if (!S.localStream) return;
+  const track = S.localStream.getVideoTracks()[0];
+  if (!track) return;
+  S.lobbyCamOn = !S.lobbyCamOn;
+  track.enabled = S.lobbyCamOn;
+  const btn = document.getElementById('lobbyCamBtn');
+  btn.classList.toggle('off', !S.lobbyCamOn);
+  btn.innerHTML = `<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>${S.lobbyCamOn ? 'Camera On' : 'Camera Off'}`;
+}
+
+// ══ SCREEN 3 → WAITING ═══════════════════════════════════════════════
+function joinInterview() {
+  document.getElementById('waitingRoomCode').textContent = S.roomId;
+  showScreen('waiting');
+  connectSignalR();
+}
+
+function copyCode() {
+  navigator.clipboard.writeText(S.roomId).then(() => toast('Room code copied!', 'success'));
+}
+
+// ══ SIGNALR ═══════════════════════════════════════════════════════════
+async function connectSignalR() {
+  startStatusPolling(); // reliable fallback regardless of SignalR
+
+  try {
+    const conn = new signalR.HubConnectionBuilder()
+      .withUrl('/hubs/interview')
+      .withAutomaticReconnect()
+      .configureLogging(signalR.LogLevel.Warning)
+      .build();
+
+    // ── Interviewer joins after us ───────────────────────────────────
+    conn.on('ParticipantJoined', async d => {
+      const role   = d.role   || d.Role   || '';
+      const connId = d.connectionId || d.ConnectionId || '';
+      if (role !== 'Candidate' && connId) {
+        S.peerTargetId = connId;
+        stopStatusPolling();
+        if (!S.isLive) {
+          toast('Interviewer has joined!', 'success');
+          await goLive();
+        }
+      }
+    });
+
+    // ── Interviewer was already in room when we connected ────────────
+    conn.on('ExistingParticipants', async participants => {
+      for (const p of (participants || [])) {
+        const role   = p.role   || p.Role   || '';
+        const connId = p.connectionId || p.ConnectionId || '';
+        if (role !== 'Candidate' && connId) {
+          S.peerTargetId = connId;
+          stopStatusPolling();
+          if (!S.isLive) await goLive();
+        }
+      }
+    });
+
+    conn.on('ParticipantLeft', () => {
+      if (S.isLive) toast('Interviewer disconnected', 'warning');
+    });
+
+    conn.on('QuestionChanged', idx => { S.currentQ = idx; renderQuestion(); });
+
+    conn.on('SessionStatusChanged', status => {
+      const norm = (status || '').toLowerCase();
+      if (norm === 'live' && !S.isLive) { stopStatusPolling(); goLive(); }
+      if (norm === 'completed') endSession();
+    });
+
+    conn.on('ReceiveMessage', msg => {
+      appendChat(msg.sender || msg.Sender, msg.content || msg.Content,
+        msg.sentAt || msg.SentAt, false);
+      const chatTab = document.querySelector('[data-tab="chat"]');
+      if (chatTab && !chatTab.classList.contains('active')) {
+        chatTab.style.outline = '2px solid var(--accent)';
+        setTimeout(() => chatTab.style.outline = '', 1500);
+      }
+    });
+
+    // ── WebRTC: receive offer from interviewer, reply with answer ────
+    conn.on('ReceiveOffer', async (from, sdp) => {
+      S.peerTargetId = from;
+      await createPeer(conn, from);
+      await S.peerConn.setRemoteDescription({ type: 'offer', sdp });
+      const answer = await S.peerConn.createAnswer();
+      await S.peerConn.setLocalDescription(answer);
+      await conn.invoke('SendAnswer', S.roomId, from, answer.sdp).catch(() => {});
+    });
+    conn.on('ReceiveAnswer', async (from, sdp) => {
+      if (S.peerConn) {
+        try { await S.peerConn.setRemoteDescription({ type: 'answer', sdp }); } catch {}
+      }
+    });
+    conn.on('ReceiveIceCandidate', async (from, c) => {
+      if (S.peerConn && c) {
+        try { await S.peerConn.addIceCandidate(JSON.parse(c)); } catch {}
+      }
+    });
+
+    await conn.start();
+    await conn.invoke('JoinRoom', S.roomId, 'Candidate');
+    S.signalR = conn;
+
+    // Re-check status now — interviewer may already be live
+    await checkSessionStatusNow();
+
+  } catch (e) {
+    console.warn('SignalR unavailable:', e.message);
+    // Polling still handles the Live transition
+  }
+}
+
+// Re-fetch session status (stale cache fix)
+async function checkSessionStatusNow() {
+  try {
+    const res  = await fetch(`/api/sessions/room/${S.roomId}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const status = (data.status || data.Status || '').toLowerCase();
+    if ((status === 'live' || status === 'completed') && !S.isLive) {
+      stopStatusPolling();
+      if (status === 'completed') { endSession(); return; }
+      await goLive();
+    }
+  } catch { /* ignore */ }
+}
+
+let _pollInterval = null;
+function startStatusPolling() {
+  if (_pollInterval) return;
+  _pollInterval = setInterval(async () => {
+    if (S.isLive) { stopStatusPolling(); return; }
+    await checkSessionStatusNow();
+  }, 3000);
+}
+function stopStatusPolling() {
+  if (_pollInterval) { clearInterval(_pollInterval); _pollInterval = null; }
+}
+
+async function createPeer(conn, targetId) {
+  if (S.peerConn) { S.peerConn.close(); S.peerConn = null; }
+
+  const pc = new RTCPeerConnection({
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' }
+    ]
+  });
+
+  if (S.localStream) {
+    S.localStream.getTracks().forEach(t => pc.addTrack(t, S.localStream));
+  }
+
+  pc.ontrack = e => {
+    const rv = document.getElementById('liveRemoteVideo');
+    if (rv && e.streams[0]) {
+      rv.srcObject = e.streams[0];
+      const ni = document.getElementById('noInterviewer');
+      if (ni) ni.style.display = 'none';
+    }
+  };
+
+  pc.onicecandidate = e => {
+    if (e.candidate && conn && targetId) {
+      conn.invoke('SendIceCandidate', S.roomId, targetId, JSON.stringify(e.candidate))
+        .catch(() => {});
+    }
+  };
+
+  pc.oniceconnectionstatechange = () => console.log('Candidate ICE:', pc.iceConnectionState);
+  S.peerConn = pc;
+}
+
+// ══ SCREEN 4: LIVE ════════════════════════════════════════════════════
+async function goLive() {
+  if (S.isLive) return;   // prevent double-fire from polling + SignalR both triggering
+  S.isLive = true;
+  stopStatusPolling();
+
+  // Re-fetch session to get latest questions (AI may have generated them after page load)
+  try {
+    const res  = await fetch(`/api/sessions/room/${S.roomId}`);
+    if (res.ok) {
+      const data = await res.json();
+      const norm = o => { if(!o) return o; const n={}; for(const k of Object.keys(o)) n[k[0].toLowerCase()+k.slice(1)]=o[k]; return n; };
+      S.session   = norm(data);
+      S.questions = (data.questions || data.Questions || []).map(norm);
+      S.sessionId = S.session.id;
+    }
+  } catch { /* use cached data */ }
+
+  showScreen('live');
+  document.getElementById('liveRoomCode').textContent = S.roomId;
+  document.getElementById('infoRole').textContent = S.session.jobRole || S.session.JobRole || '—';
+  document.getElementById('infoRoom').textContent = S.roomId;
+  document.getElementById('infoQCount').textContent = S.questions.length + ' questions';
+  document.getElementById('liveLocalLabel').textContent = S.candidateName;
+
+  // Attach local stream to live video element
+  if (S.localStream) {
+    document.getElementById('liveLocalVideo').srcObject = S.localStream;
+  }
+
+  renderQuestion();
+  startTimer();
+  toast('Interview started — good luck! 🍀', 'success');
+}
+
+function startTimer() {
+  S.startTime = Date.now();
+  S.timerInterval = setInterval(() => {
+    const s = Math.floor((Date.now() - S.startTime) / 1000);
+    const m = Math.floor(s / 60).toString().padStart(2, '0');
+    const sec = (s % 60).toString().padStart(2, '0');
+    document.getElementById('liveTimer').textContent = `${m}:${sec}`;
+  }, 1000);
+}
+
+function renderQuestion() {
+  const q = S.questions[S.currentQ];
+  const total = S.questions.length;
+  document.getElementById('qNum').textContent = `Question ${S.currentQ + 1} of ${total}`;
+  document.getElementById('qFill').style.width = `${((S.currentQ + 1) / total) * 100}%`;
+
+  if (!q) { document.getElementById('qText').textContent = 'No questions loaded.'; return; }
+
+  const catColors = { Technical:'#3b82f6', Behavioral:'#22c55e', Situational:'#f59e0b', HR:'#6c63ff' };
+  const col = catColors[q.category] || '#6c63ff';
+  document.getElementById('qCategory').innerHTML =
+    `<span style="background:${col}22;color:${col};padding:2px 8px;border-radius:99px;font-size:.7rem;font-weight:700">${q.category}</span>`;
+  document.getElementById('qText').textContent = q.questionText;
+  document.getElementById('answerText').value = q.candidateAnswer || '';
+
+  // Show transcript if available
+  const tb = document.getElementById('transcriptBox');
+  if (q.transcribedAnswer) {
+    tb.style.display = 'block';
+    tb.innerHTML = `<div class="transcript-badge"><strong>🎤 Transcribed Answer</strong>${q.transcribedAnswer}</div>`;
+  } else { tb.style.display = 'none'; }
+}
+
+function nextQ() { if (S.currentQ < S.questions.length - 1) { S.currentQ++; renderQuestion(); } }
+function prevQ() { if (S.currentQ > 0) { S.currentQ--; renderQuestion(); } }
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
+}
+
+// ── Submit answer ────────────────────────────────────────────────────
+async function submitAnswer() {
+  const q = S.questions[S.currentQ];
+  if (!q) return;
+  const text = document.getElementById('answerText').value.trim();
+  if (!text && !q.transcribedAnswer) { toast('Please enter or record an answer first.', 'warning'); return; }
+
+  q.candidateAnswer = text || q.transcribedAnswer;
+  S.answeredCount++;
+
+  if (S.signalR) {
+    await S.signalR.invoke('SubmitAnswer', S.roomId, q.id, q.candidateAnswer).catch(() => {});
+  }
+
+  toast('Answer submitted ✓', 'success');
+
+  // Auto-advance
+  if (S.currentQ < S.questions.length - 1) {
+    setTimeout(() => { S.currentQ++; renderQuestion(); }, 600);
+  } else {
+    toast('All questions answered! 🎉', 'success');
+  }
+}
+
+// ── Speech to text ───────────────────────────────────────────────────
+async function recordSpeech() {
+  const btn = document.getElementById('voiceBtn');
+  const speechBtn = document.getElementById('speechBtn');
+
+  if (S.isRecordingAnswer) {
+    S.answerRecorder.stop();
+    S.isRecordingAnswer = false;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/></svg> Voice`;
+    btn.classList.remove('danger');
+    speechBtn.classList.remove('off');
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    S.answerChunks = [];
+    S.answerRecorder = new MediaRecorder(stream);
+    S.answerRecorder.ondataavailable = e => S.answerChunks.push(e.data);
+    S.answerRecorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(S.answerChunks, { type: 'audio/webm' });
+      await transcribeAnswer(blob);
+    };
+    S.answerRecorder.start();
+    S.isRecordingAnswer = true;
+    btn.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block;animation:pulse 1s infinite;margin-right:3px"></span> Stop`;
+    btn.classList.add('danger');
+    speechBtn.classList.add('off');
+    toast('Recording… speak your answer, then click Stop', 'info');
+  } catch { toast('Microphone access denied', 'error'); }
+}
+
+async function transcribeAnswer(blob) {
+  const q = S.questions[S.currentQ];
+  if (!q) return;
+  toast('Transcribing your answer…', 'info');
+  const fd = new FormData();
+  fd.append('questionId', q.id);
+  fd.append('audio', blob, 'answer.webm');
+  try {
+    const res = await fetch(`/api/sessions/${S.sessionId}/transcribe`, { method: 'POST', body: fd });
+    const data = await res.json();
+    q.transcribedAnswer = data.text;
+    renderQuestion();
+    toast('Transcribed! Review and submit.', 'success');
+  } catch { toast('Transcription failed. Check API key.', 'error'); }
+}
+
+// ── Chat ─────────────────────────────────────────────────────────────
+function sendMsg() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  appendChat(S.candidateName, msg, new Date().toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit'}), true);
+  if (S.signalR) S.signalR.invoke('SendMessage', S.roomId, S.candidateName, msg).catch(() => {});
+}
+
+function appendChat(sender, content, time, isMe) {
+  const box = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = `chat-msg ${isMe ? 'me' : ''}`;
+  div.innerHTML = `<span class="msg-sender">${sender}</span><div class="msg-bubble">${content}</div><span class="msg-time">${time}</span>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+// ── Media controls ───────────────────────────────────────────────────
+function toggleLiveMic() {
+  if (!S.localStream) return;
+  const t = S.localStream.getAudioTracks()[0]; if (!t) return;
+  S.liveMicOn = !S.liveMicOn; t.enabled = S.liveMicOn;
+  document.getElementById('liveMicBtn').classList.toggle('off', !S.liveMicOn);
+  toast(S.liveMicOn ? 'Microphone on' : 'Microphone muted', 'info');
+}
+
+function toggleLiveCam() {
+  if (!S.localStream) return;
+  const t = S.localStream.getVideoTracks()[0]; if (!t) return;
+  S.liveCamOn = !S.liveCamOn; t.enabled = S.liveCamOn;
+  document.getElementById('liveCamBtn').classList.toggle('off', !S.liveCamOn);
+  toast(S.liveCamOn ? 'Camera on' : 'Camera off', 'info');
+}
+
+function toggleLiveRecord() {
+  const btn = document.getElementById('liveRecBtn');
+  const ind = document.getElementById('liveRecIndicator');
+  if (S.isRecording) {
+    S.mediaRecorder?.stop();
+    S.isRecording = false;
+    btn.classList.remove('recording');
+    ind.style.display = 'none';
+    toast('Recording saved', 'success');
+  } else {
+    if (!S.localStream) { toast('No stream to record', 'warning'); return; }
+    S.recordChunks = [];
+    try {
+      S.mediaRecorder = new MediaRecorder(S.localStream);
+      S.mediaRecorder.ondataavailable = e => S.recordChunks.push(e.data);
+      S.mediaRecorder.onstop = () => {
+        const blob = new Blob(S.recordChunks, { type: 'video/webm' });
+        const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `interview-${S.roomId}.webm` });
+        a.click();
+      };
+      S.mediaRecorder.start();
+      S.isRecording = true;
+      btn.classList.add('recording');
+      ind.style.display = 'flex';
+      toast('Session recording started', 'info');
+    } catch { toast('Recording failed', 'error'); }
+  }
+}
+
+// ── End / Leave ──────────────────────────────────────────────────────
+function leaveInterview() {
+  if (!confirm('Are you sure you want to leave the interview?')) return;
+  endSession();
+}
+
+function endSession() {
+  stopStatusPolling();
+  if (S.timerInterval) clearInterval(S.timerInterval);
+  if (S.localStream) S.localStream.getTracks().forEach(t => t.stop());
+  if (S.signalR) S.signalR.stop().catch(() => {});
+  if (S.isRecording) S.mediaRecorder?.stop();
+
+  const duration = S.startTime ? Math.floor((Date.now() - S.startTime) / 1000) : 0;
+  const m = Math.floor(duration / 60), sec = duration % 60;
+  document.getElementById('endedQCount').textContent = `${S.answeredCount}/${S.questions.length}`;
+  document.getElementById('endedDuration').textContent = `${m}m ${sec}s`;
+  showScreen('ended');
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────
+function formatDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleString('en', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+</script>
+</body>
+</html>
