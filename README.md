@@ -504,12 +504,6 @@ OpenAI API calls use `HttpClient` directly — no OpenAI SDK needed.
 
 ---
 
-## 📄 License
-
-MIT — see [LICENSE](LICENSE) for details. Free to use, modify, and deploy.
-
----
-
 <div align="center">
 
 Built with ❤️ using **.NET 8** · **OpenAI** · **SignalR** · **WebRTC**
